@@ -1,0 +1,8 @@
+# 换行符统一：仓库内文本一律 LF（Windows 上避免每次改动都整文件 diff）
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.pptx binary
