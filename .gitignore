@@ -1,0 +1,19 @@
+# 依赖（本项目零运行时依赖，仅防误提交）
+node_modules/
+pnpm-lock.yaml
+
+# 笔记提取过程中的临时缓存（预设约定写在 <工作区>/.notes-cache/）
+.notes-cache/
+
+# 本地调试产物
+tmp/
+.tmp-*/
+out/
+*.log
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

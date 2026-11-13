@@ -1,0 +1,43 @@
+{
+  "name": "dsh-agent-preset-notes",
+  "version": "0.2.0",
+  "private": true,
+  "description": "DSH agent preset: 把课件（PDF/DOC/DOCX/PPT/PPTX/TXT）整理成 Obsidian Markdown 复习笔记，基础笔记与记背清单分目录，缺口联网补全并标注来源。",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./skill.mjs": "./lib/skill.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "skills",
+    "scripts",
+    "README.md",
+    "AGENTS.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "doctor": "node scripts/doctor.mjs",
+    "sync-skill": "node scripts/sync-skill.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": [
+        "./cordis.patch.yml"
+      ]
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-bundle",
+    "dsh-agent-preset",
+    "obsidian",
+    "notes",
+    "courseware"
+  ]
+}
