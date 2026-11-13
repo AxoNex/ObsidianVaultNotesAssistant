@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * doctor.mjs —— 安装前后自检：确认这个 bundle 结构完整、能被 DSH 正常装载，
  * 并检查笔记流程要用到的本机工具链（LibreOfficeKit、内置 Python 模块、技能）。
@@ -92,9 +92,10 @@ function checkPatch() {
 // ---------------------------------------------------------------- 3. 技能文件
 async function checkSkill() {
   if (!has("lib/skill.mjs")) return
-  let loadSkill, parseFrontmatter
+  let loadSkill, parseFrontmatter, checkModule
   try {
-    ;({ loadSkill, parseFrontmatter } = await import(pathToFileURL(join(ROOT, "lib", "skill.mjs")).href))
+    checkModule = await import(pathToFileURL(join(ROOT, "lib", "skill.mjs")).href)
+    ;({ loadSkill, parseFrontmatter } = checkModule)
   } catch (error) {
     record("fail", "skill", "lib/skill.mjs 无法导入", String(error))
     return
@@ -118,6 +119,33 @@ async function checkSkill() {
       record("ok", "skill", "loadSkill() 可构造运行时技能对象")
     } else {
       record("fail", "skill", "loadSkill() 结果异常")
+    }
+
+    // 用桩 ctx 走一遍 apply()：验证注册分支真的调到 skills.register，且不抛异常。
+    // 这里只测本项目的接线逻辑，不模拟 cordis 的 effect 语义。
+    let registered
+    const warnings = []
+    const stubCtx = {
+      logger: { warn: (message) => warnings.push(String(message)) },
+      skills: {
+        register: (value) => {
+          registered = value
+          return () => {}
+        },
+      },
+      effect: (factory) => {
+        const iterator = factory()
+        const step = iterator.next()
+        if (typeof step.value === "function") step.value()
+        return () => {}
+      },
+    }
+    await checkModule.apply(stubCtx)
+    if (warnings.length > 0) record("fail", "skill", "apply() 期间有告警（技能应能一次注册成功）", warnings.join("；"))
+    else if (registered?.name === "courseware-notes" && registered.content === skill.content) {
+      record("ok", "skill", "apply() 通过 ctx.skills.register() 注册了 courseware-notes")
+    } else {
+      record("fail", "skill", `apply() 没有注册预期技能（实际：${registered?.name ?? "无"}）`)
     }
   } catch (error) {
     record("fail", "skill", "技能解析失败", String(error))
