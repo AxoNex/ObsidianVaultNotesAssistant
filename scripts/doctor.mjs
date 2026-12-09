@@ -77,6 +77,8 @@ function checkPatch() {
     ["技能工具", "- id: tool-skill"],
     ["联网工具", "- id: tool-web"],
     ["人物设定", "- id: persona"],
+    ["自学设计原则（persona §3）", "## 3 笔记设计原则"],
+    ["联网补全标注（persona §2）", "## 2 联网补全与标注"],
   ]
   for (const [label, needle] of anchors) {
     if (yml.includes(needle)) record("ok", "patch", `${label}：${needle}`)
@@ -87,6 +89,41 @@ function checkPatch() {
   const relativeSubRow = /name:\s*\.\/(?!cordis)\S+\.m?js/.test(yml)
   if (relativeSubRow) record("fail", "patch", "发现 ./xxx.mjs 形式的子行 name：预设子行按 profile 目录解析，必须写成 dsh-agent-preset-notes/xxx.mjs")
   else record("ok", "patch", "子行模块均使用包名子路径")
+
+  checkPersonaBudget(yml)
+}
+
+// persona.prefix 是常驻预设提示词，每轮请求都付费：依据指令过载研究（规则越多遵守度
+// 越低、长上下文注意力稀释），给它设体积预算。超限不判 fail（结构没坏），但提醒作者
+// 精简/去重/下沉到技能，而不是继续堆规则。
+const PERSONA_WARN_CHARS = 6000
+const PERSONA_MAX_CHARS = 9000
+
+function checkPersonaBudget(yml) {
+  const marker = /^\s+prefix: \|-\s*$/m.exec(yml)
+  if (!marker) {
+    record("warn", "patch", "未找到 persona prefix 块标量，跳过体积检查")
+    return
+  }
+  const start = marker.index + marker[0].length
+  const indent = /^\s*/.exec(marker[0])[0].length + 2 // 块标量内容比 prefix 行再缩进一级
+  const lines = yml.slice(start).split("\n")
+  const body = []
+  for (const line of lines) {
+    if (line.trim() === "") { body.push(""); continue }
+    const leading = /^ */.exec(line)[0].length
+    if (leading < indent) break
+    body.push(line.slice(indent))
+  }
+  const text = body.join("\n").trim()
+  const sections = (text.match(/^## /gm) ?? []).length
+  if (text.length > PERSONA_MAX_CHARS) {
+    record("fail", "patch", `persona 过长：${text.length} 字符（预算 ${PERSONA_MAX_CHARS}）——请精简去重、把「怎么做」下沉到 SKILL.md`, `${sections} 个小节`)
+  } else if (text.length > PERSONA_WARN_CHARS) {
+    record("warn", "patch", `persona 偏长：${text.length} 字符（建议 ≤ ${PERSONA_WARN_CHARS}）——指令密度越高遵守度越低，考虑精简`, `${sections} 个小节`)
+  } else {
+    record("ok", "patch", `persona 体积：${text.length} 字符（预算内，≤ ${PERSONA_WARN_CHARS} 为优）`, `${sections} 个小节`)
+  }
 }
 
 // ---------------------------------------------------------------- 3. 技能文件
