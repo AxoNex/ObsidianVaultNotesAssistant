@@ -5,14 +5,16 @@
 装好后在 DSH 里新建会话，选择预设 **「课件笔记整理 · Obsidian」**，把手里的课件目录交给它即可。
 
 - **理解性内容与记背内容分目录**：概念、定义、定理与证明、例题、推导、易错点进 `01 基础笔记/`；公式、常用结论、解题套路（文科：名言名句、时间线、人物作品、术语对照）进 `02 记背清单/`。
+- **为自学者补脚手架（反「反自学设计」）**：课件按「有人讲」设计的缺陷——定义空降、例题只有特例、难度两级跳、图文分离——在笔记里补平：每篇有「本节地图」先行组织者、example-first（先实例后定义）、例题按 模仿→变式→综合 成梯度、常见误区显式列出、篇末内嵌自测题（答案折叠）。
 - **缺口联网补全并标出来源**：不是课件里的内容一律加 `> [!info] 🌐 网络补全` callout + `[^w1]` 脚注 + 文末「来源与补全记录」；单一来源、互相矛盾、查不到的分用 `[!question]` / `[!warning]` / `[!missing]` 标出，绝不静默混入。
 - **成品直接写进 Obsidian Vault**：预设启动时询问仓库路径与课程名（不硬编码），输出保持 Obsidian 原生语法（callout / 脚注 / wikilink），不依赖任何社区插件。
 
 ```
 <Vault>/<课程名>/
 ├─ 00 课程总览.md                 课程信息、章节树（wikilink）、核心概念表、学习路线、补全统计
-├─ 01 基础笔记/<章>/<节>.md        概念 / 定义 / 定理（条件+结论）/ 证明 / 例题 / 方法 / 易错点
-├─ 02 记背清单/<章>/<项>.md        公式、结论、判定条件、套路、口诀（文科：名言、时间线、人物作品）
+├─ 01 基础笔记/<章>/<节>.md        本节地图 / 先备回顾 / 直觉与实例 / 定义 / 定理（条件+结论）/ 证明
+│                                  / 例题与变式 / 方法总结 / 易错点与常见误区 / 自测
+├─ 02 记背清单/<章>/<项>.md        公式、结论、判定条件、套路、易混辨析、口诀（文科：名言、时间线、人物作品）
 └─ 99 附件/<来源文件>-p<页码>.png  从课件里抠出来的关键图表
 ```
 
@@ -33,7 +35,7 @@ package.json ──dsh.bundle.patch──▶ cordis.patch.yml
 
 两条关键约定：
 
-1. **persona 只写工作契约，技术配方放技能。** 常驻上下文只付 persona 的成本；LibreOfficeKit 命令、python-pptx / python-docx 抽取脚本、PDF 分批看图策略这些「怎么做」的细节，在模型真正需要时通过 `skill` 工具载入 `courseware-notes` 才付 token。
+1. **persona 只写工作契约，技术配方放技能。** 常驻上下文只付 persona 的成本；LibreOfficeKit 命令、python-pptx / python-docx 抽取脚本、PDF 分批看图策略这些「怎么做」的细节，在模型真正需要时通过 `skill` 工具载入 `courseware-notes` 才付 token。persona 自身也受体积预算约束（`doctor.mjs` 检查，超过约 6K 字符告警、9K 判失败）——指令密度越高模型遵守度越低，能下沉到技能的规则不要堆在 persona 里。
 2. **技能跟着 bundle 走，不落盘到 `$DSH_HOME`。** 预设里的 `notes-skill` 行在挂载时从 bundle 自身目录读取 `skills/courseware-notes/SKILL.md`，注册成**仅本预设可见**的运行时技能（作用域层隔离，卸载即消失）。因此安装过程不需要写工作区之外的任何目录。
 
 ## 目录结构
@@ -94,7 +96,7 @@ node scripts/doctor.mjs          # 或 npm run doctor
 node scripts/doctor.mjs --json   # 机器可读
 ```
 
-检查项：bundle 结构与 `exports`、补丁锚点、SKILL.md frontmatter 与运行时技能构造、LibreOfficeKit CLI、Python 模块（python-docx / python-pptx / Pillow）、全局技能副本一致性、profile 是否已安装且指向本目录。
+检查项：bundle 结构与 `exports`、补丁锚点、persona 体积预算、SKILL.md frontmatter 与运行时技能构造、LibreOfficeKit CLI、Python 模块（python-docx / python-pptx / Pillow）、全局技能副本一致性、profile 是否已安装且指向本目录。
 
 ### 卸载
 
@@ -132,8 +134,8 @@ plugin_manager  action: remove_bundle
 
 | 想改什么 | 改哪里 |
 | --- | --- |
-| 输出目录结构 / 标注格式 / 工作流程 / 交付口径 | `cordis.patch.yml` → `preset-notes.config.plugins[0].config.prefix`（persona 全文，§1 结构、§2 标注、§4 流程、§6 汇报） |
-| 本机命令、抽取脚本、Obsidian 模板、报错处理 | `skills/courseware-notes/SKILL.md` |
+| 输出目录结构 / 标注格式 / 笔记设计原则 / 工作流程 / 交付口径 | `cordis.patch.yml` → `preset-notes.config.plugins[0].config.prefix`（persona 全文，§1 结构、§2 标注、§3 笔记设计原则、§5 流程、§7 汇报） |
+| 本机命令、抽取脚本、Obsidian 笔记模板、自学可读性清单、报错处理 | `skills/courseware-notes/SKILL.md` |
 | 预设显示名、排序、描述 | `cordis.patch.yml` → `config.name` / `config.order` / `config.description` |
 | 是否让模型能搜网 | `tool-web` 行：`config: {fetch: true, searchTimeoutMs: 60000}`（`search` 默认开启，设 `false` 关闭） |
 | 固定默认 Vault（不再每次询问） | persona §0 第 1 条写入绝对路径并删掉「询问」步骤 |
