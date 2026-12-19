@@ -31,6 +31,11 @@ function checkBundle() {
     "cordis.patch.yml",
     "lib/skill.mjs",
     "skills/courseware-notes/SKILL.md",
+    "scripts/eval-notes.mjs",
+    "scripts/eval-prompt.mjs",
+    "scripts/migrate-notes.mjs",
+    "benchmarks/negative/manifest.json",
+    "benchmarks/live-tasks.json",
   ]
   for (const file of required) {
     if (has(file)) record("ok", "bundle", `文件存在：${file}`)
@@ -91,6 +96,7 @@ function checkPatch() {
   else record("ok", "patch", "子行模块均使用包名子路径")
 
   checkPersonaBudget(yml)
+  checkPromptStats(yml)
 }
 
 // persona.prefix 是常驻预设提示词，每轮请求都付费：依据指令过载研究（规则越多遵守度
@@ -99,12 +105,9 @@ function checkPatch() {
 const PERSONA_WARN_CHARS = 6000
 const PERSONA_MAX_CHARS = 9000
 
-function checkPersonaBudget(yml) {
+function extractPersonaText(yml) {
   const marker = /^\s+prefix: \|-\s*$/m.exec(yml)
-  if (!marker) {
-    record("warn", "patch", "未找到 persona prefix 块标量，跳过体积检查")
-    return
-  }
+  if (!marker) return ""
   const start = marker.index + marker[0].length
   const indent = /^\s*/.exec(marker[0])[0].length + 2 // 块标量内容比 prefix 行再缩进一级
   const lines = yml.slice(start).split("\n")
@@ -115,7 +118,15 @@ function checkPersonaBudget(yml) {
     if (leading < indent) break
     body.push(line.slice(indent))
   }
-  const text = body.join("\n").trim()
+  return body.join("\n").trim()
+}
+
+function checkPersonaBudget(yml) {
+  const text = extractPersonaText(yml)
+  if (!text) {
+    record("warn", "patch", "未找到 persona prefix 块标量，跳过体积检查")
+    return
+  }
   const sections = (text.match(/^## /gm) ?? []).length
   if (text.length > PERSONA_MAX_CHARS) {
     record("fail", "patch", `persona 过长：${text.length} 字符（预算 ${PERSONA_MAX_CHARS}）——请精简去重、把「怎么做」下沉到 SKILL.md`, `${sections} 个小节`)
@@ -124,6 +135,59 @@ function checkPersonaBudget(yml) {
   } else {
     record("ok", "patch", `persona 体积：${text.length} 字符（预算内，≤ ${PERSONA_WARN_CHARS} 为优）`, `${sections} 个小节`)
   }
+}
+
+// 近似 token：中文（含全角）按 1 字 ≈ 1 token，其余按 4 字符 ≈ 1 token；仅作成本对比的粗估。
+function approxTokens(text) {
+  const cjk = (text.match(/[\u3400-\u9fff\uf900-\ufaff]/g) ?? []).length
+  return Math.ceil(cjk + (text.length - cjk) / 4)
+}
+
+function stripFrontmatter(text) {
+  const m = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/.exec(text)
+  return m ? text.slice(m[0].length) : text
+}
+
+const PROMPT_MODULE_WARN_CHARS = 14000
+
+function checkPromptStats(yml) {
+  if (!has("skills/courseware-notes/SKILL.md")) return
+  const persona = extractPersonaText(yml)
+  const skillRaw = read("skills/courseware-notes/SKILL.md")
+  const skillBody = stripFrontmatter(skillRaw)
+  const frontmatter = skillRaw.slice(0, skillRaw.length - skillBody.length)
+  record("ok", "prompt",
+    `常驻成本：persona ${persona.length} 字符（≈${approxTokens(persona)} token）；技能清单 frontmatter ${frontmatter.length} 字符（≈${approxTokens(frontmatter)} token）`,
+    `载入技能后另计 SKILL.md 正文 ${skillBody.length} 字符（≈${approxTokens(skillBody)} token）`)
+
+  const moduleDir = join(ROOT, "skills", "courseware-notes", "references")
+  if (!existsSync(moduleDir)) return
+  const sizes = []
+  const big = []
+  for (const name of readdirSync(moduleDir).filter(n => n.endsWith(".md")).sort()) {
+    const text = read(`skills/courseware-notes/references/${name}`)
+    sizes.push(`${name.replace(/\.md$/, "")}=${text.length}（≈${approxTokens(text)}）`)
+    if (text.length > PROMPT_MODULE_WARN_CHARS) big.push(`${name} ${text.length}`)
+  }
+  record(big.length ? "warn" : "ok", "prompt",
+    `按需模块字符（≈token）：${sizes.join(" / ")}`,
+    big.length ? `模块超过 ${PROMPT_MODULE_WARN_CHARS} 字符告警：${big.join("、")}——再拆或下沉细节` : undefined)
+
+  const loadSet = (names) => {
+    const files = names.map(n => read(`skills/courseware-notes/references/${n}.md`)).join("\n")
+    return persona + skillBody + files
+  }
+  const combos = [
+    ["A 整理课件", ["extract", "design", "recall", "eval", "writing", "safety", "research"]],
+    ["B 题目集", ["problems-deepdive", "eval", "writing", "safety"]],
+    ["改提示词/评测", ["eval", "prompt-eval", "rationale"]],
+    ["大批量编排", ["orchestration", "eval", "safety", "research"]],
+  ]
+  const lines = combos.map(([label, names]) => {
+    const total = loadSet(names)
+    return `${label}=${total.length}字符（≈${approxTokens(total)} token）`
+  })
+  record("ok", "prompt", `典型任务加载总成本（persona+SKILL 正文+模块）：${lines.join("；")}`)
 }
 
 // ---------------------------------------------------------------- 3. 技能文件
@@ -158,6 +222,25 @@ async function checkSkill() {
       record("fail", "skill", "loadSkill() 结果异常")
     }
 
+    // 模块化：核心 SKILL.md 只做路由，细则放在 references/ 下。逐个确认模块存在且被核心引用，
+    // 避免新增模块忘了登记、或核心指向一个不存在的文件（read 失败后 agent 只能凭记忆写）。
+    const REFERENCE_MODULES = [
+      "extract", "design", "recall", "lab", "problems-deepdive", "orchestration",
+      "eval", "prompt-eval", "rationale", "safety", "writing", "research",
+    ]
+    for (const moduleName of REFERENCE_MODULES) {
+      const rel = `skills/courseware-notes/references/${moduleName}.md`
+      if (!has(rel)) {
+        record("fail", "skill", `缺少技能模块：${rel}`)
+        continue
+      }
+      const moduleText = read(rel)
+      if (moduleText.trim().length < 200) record("fail", "skill", `技能模块内容过短：${rel}`)
+      else if (!skill.content.includes(`references/${moduleName}.md`)) {
+        record("fail", "skill", `核心 SKILL.md 未路由到模块：references/${moduleName}.md`)
+      } else record("ok", "skill", `模块已路由：references/${moduleName}.md`)
+    }
+
     // 用桩 ctx 走一遍 apply()：验证注册分支真的调到 skills.register，且不抛异常。
     // 这里只测本项目的接线逻辑，不模拟 cordis 的 effect 语义。
     let registered
@@ -187,6 +270,16 @@ async function checkSkill() {
   } catch (error) {
     record("fail", "skill", "技能解析失败", String(error))
   }
+}
+
+function collectSkillFiles(dir, base = dir) {
+  const out = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) out.push(...collectSkillFiles(full, base))
+    else out.push(full.slice(base.length + 1).replaceAll("\\", "/"))
+  }
+  return out.sort()
 }
 
 // ---------------------------------------------------------------- 4. 本机工具链
@@ -248,9 +341,19 @@ function checkToolchain() {
   const dshHome = process.env.DSH_HOME ?? join(process.env.USERPROFILE ?? "", ".dsh")
   const globalSkill = join(dshHome, "skills", "courseware-notes", "SKILL.md")
   if (existsSync(globalSkill)) {
-    const same = readFileSync(globalSkill, "utf8") === read("skills/courseware-notes/SKILL.md")
-    if (same) record("ok", "toolchain", `全局技能副本与仓库一致：${globalSkill}`)
-    else record("warn", "toolchain", `全局技能副本与仓库不一致（运行 node scripts/sync-skill.mjs 同步）：${globalSkill}`)
+    const sourceDir = join(ROOT, "skills", "courseware-notes")
+    const targetDir = join(dshHome, "skills", "courseware-notes")
+    const sourceFiles = collectSkillFiles(sourceDir)
+    const missing = sourceFiles.filter((rel) => !existsSync(join(targetDir, rel)))
+    const changed = sourceFiles.filter((rel) => {
+      const target = join(targetDir, rel)
+      return existsSync(target) && readFileSync(target, "utf8") !== readFileSync(join(sourceDir, rel), "utf8")
+    })
+    if (missing.length === 0 && changed.length === 0) {
+      record("ok", "toolchain", `全局技能副本（含 ${sourceFiles.length} 个文件）与仓库一致：${globalSkill}`)
+    } else {
+      record("warn", "toolchain", `全局技能副本与仓库不一致（缺少 ${missing.length} 个文件、内容不同 ${changed.length} 个；运行 node scripts/sync-skill.mjs 同步）：${globalSkill}`)
+    }
   } else {
     record("ok", "toolchain", `未写全局技能副本（正常）：运行时技能由 lib/skill.mjs 注册；需要兜底时运行 node scripts/sync-skill.mjs`)
   }

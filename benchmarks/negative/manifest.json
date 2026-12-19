@@ -1,0 +1,77 @@
+{
+  "description": "负例回归：每个文件只制造一个缺陷，eval-notes 必须失败且输出命中 expect 子串，防止检查规则被静默弱化。",
+  "cases": [
+    {
+      "file": "base-missing-spec-version.md",
+      "expect": "frontmatter 含 spec_version"
+    },
+    {
+      "file": "base-bad-selftest-tag.md",
+      "expect": "自测每题标合法【题型·难度】"
+    },
+    {
+      "file": "base-bad-table.md",
+      "expect": "表格结构完整"
+    },
+    {
+      "file": "2.2 交错题缺失.md",
+      "expect": "第 2 节起含（前章交错）题并链回旧笔记"
+    },
+    {
+      "file": "2.3 链接目标错误.md",
+      "expect": "wikilink 目标有效"
+    },
+    {
+      "file": "base-missing-selftest-answer.md",
+      "expect": "自测逐题有独立答案且含关键步骤/依据"
+    },
+    {
+      "file": "recall-missing-card.md",
+      "expect": "自测卡数量 ≥ 条目数 + 2"
+    },
+    {
+      "file": "lab-bad-tag.md",
+      "expect": "实验室自测每题标合法【题型·难度】"
+    },
+    {
+      "file": "problems-missing-separator.md",
+      "expect": "表格结构完整"
+    },
+    {
+      "file": "base-spec-version-mismatch.md",
+      "expect": "frontmatter spec_version 与 package 版本一致"
+    },
+    {
+      "file": "base-too-many-selftest.md",
+      "expect": "自测题量 3–4 道"
+    },
+    {
+      "file": "base-missing-learning-tip.md",
+      "expect": "自测区含学习建议（[!tip] 学习建议）"
+    },
+    {
+      "file": "base-misconception-without-citation.md",
+      "expect": "误区题注明来源常见误区且本节有 [!warning]"
+    },
+    {
+      "file": "base-footnote-unpaired.md",
+      "expect": "脚注引用与定义配对（且网络补全有脚注）"
+    },
+    {
+      "file": "overview-missing-reader-level.md",
+      "expect": "课程信息含读者水平"
+    },
+    {
+      "file": "recall-cards-unshuffled.md",
+      "expect": "自测卡顺序已打乱（不按条目顺序）"
+    },
+    {
+      "file": "recall-missing-entry-card.md",
+      "expect": "每张条目卡都对应一个条目（条目名出现在卡中）"
+    },
+    {
+      "file": "lab-too-few-selftest.md",
+      "expect": "实验室自测题量 3–4 道"
+    }
+  ]
+}

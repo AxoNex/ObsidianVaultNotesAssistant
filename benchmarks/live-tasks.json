@@ -1,0 +1,41 @@
+[
+  {
+    "id": "selftest-section",
+    "modules": ["design", "eval"],
+    "prompt": "请只输出一段 Markdown：标题为 `## 自测`，下面恰好 2 道编号题，每题开头写 `【题型·难度】` 标签（题型限概念/辨析/变式/误区/迁移/综合，难度限基础/应用/挑战，按难度从低到高），最后用一个折叠 callout `> [!success]- 答案` 逐题给出答案；不要输出任何解释或额外段落。主题：导数的几何意义。",
+    "checks": [
+      { "type": "heading", "value": "自测" },
+      { "type": "regex", "pattern": "^\\d+\\. 【(?:概念|辨析|变式|误区|迁移|综合)·(?:基础|应用|挑战)】", "flags": "m" },
+      { "type": "numbered_count", "min": 2, "max": 2 },
+      { "type": "contains", "value": "> [!success]- 答案" },
+      { "type": "min_chars", "value": 80 },
+      { "type": "not_contains", "value": "```" }
+    ]
+  },
+  {
+    "id": "json-plan",
+    "modules": ["design", "eval"],
+    "prompt": "请只输出一个 JSON 对象，不要代码围栏或解释。对象必须包含 title（字符串）、sections（恰好 2 个字符串的数组）、checks（恰好 1 个字符串的数组）。主题为：用导数判断函数单调性。",
+    "checks": [
+      { "type": "json_valid" },
+      { "type": "json_fields", "fields": ["title", "sections", "checks"] },
+      { "type": "not_contains", "value": "```" },
+      { "type": "max_chars", "value": 800 }
+    ]
+  },
+  {
+    "id": "concise-explain",
+    "modules": ["design"],
+    "prompt": "请用不超过 60 个中文字符解释导数的几何意义，必须同时包含『切线』和『斜率』；以『答：』开头，以『。』结尾；不要使用列表或代码块。",
+    "checks": [
+      { "type": "startswith", "value": "答：" },
+      { "type": "endswith", "value": "。" },
+      { "type": "contains", "value": "切线" },
+      { "type": "contains", "value": "斜率" },
+      { "type": "max_chars", "value": 160 },
+      { "type": "bullet_count", "max": 0 },
+      { "type": "numbered_count", "max": 0 },
+      { "type": "not_contains", "value": "```" }
+    ]
+  }
+]

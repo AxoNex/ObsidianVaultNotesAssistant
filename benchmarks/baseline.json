@@ -1,0 +1,63 @@
+{
+    "version":  "1.1.0",
+    "prompt":  {
+                   "version":  "1.1.0",
+                   "personaChars":  5089,
+                   "personaApproxTokens":  3515,
+                   "skillFrontmatterChars":  345,
+                   "skillCoreChars":  3114,
+                   "skillCoreApproxTokens":  1848,
+                   "modules":  {
+                                   "design":  {
+                                                  "chars":  6901,
+                                                  "approxTokens":  4116
+                                              },
+                                   "eval":  {
+                                                "chars":  6702,
+                                                "approxTokens":  4083
+                                            },
+                                   "extract":  {
+                                                   "chars":  8878,
+                                                   "approxTokens":  3330
+                                               },
+                                   "lab":  {
+                                               "chars":  2212,
+                                               "approxTokens":  1477
+                                           },
+                                   "orchestration":  {
+                                                         "chars":  6797,
+                                                         "approxTokens":  4146
+                                                     },
+                                   "problems-deepdive":  {
+                                                             "chars":  2726,
+                                                             "approxTokens":  1818
+                                                         },
+                                   "recall":  {
+                                                  "chars":  2091,
+                                                  "approxTokens":  1347
+                                              }
+                               },
+                   "residentChars":  5434,
+                   "residentApproxTokens":  3729,
+                   "typicalLoads":  {
+                                        "A 整理课件":  {
+                                                       "chars":  32780,
+                                                       "approxTokens":  18239
+                                                   },
+                                        "B 题目集":  {
+                                                      "chars":  17634,
+                                                      "approxTokens":  11265
+                                                  },
+                                        "大批量编排":  {
+                                                      "chars":  21705,
+                                                      "approxTokens":  13593
+                                                  }
+                                    }
+               },
+    "benchmarks":  {
+                       "total":  4,
+                       "passed":  4,
+                       "passRate":  1,
+                       "note":  "固定样例集沿用至 1.2.0 的内容检查；1.1.0 与 1.2.0 均要求全部通过（eval-notes.mjs 回归）。"
+                   }
+}
