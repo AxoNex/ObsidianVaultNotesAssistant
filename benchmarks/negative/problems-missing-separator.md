@@ -1,11 +1,12 @@
 ---
 title: 第02章 题目集
 type: problems
-spec_version: "1.5"
+spec_version: "1.6"
 ---
 # 第02章 题目集
 
 > [!abstract] 本节地图
+> - 写作梯度：标准（测试）
 > 先备 [[2.1 导数几何意义]]。
 
 ## 题目索引

@@ -1,7 +1,7 @@
 ---
 title: 第02章 记背清单
 type: recall
-spec_version: "1.5"
+spec_version: "1.6"
 ---
 # 记背 · 第02章
 

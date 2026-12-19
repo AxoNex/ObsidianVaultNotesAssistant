@@ -11,9 +11,10 @@
 //   recall   记背清单（路径含「记背」或含「## 自测卡」）
 //   lab      实验/实操（含「## 操作步骤」）
 //   overview 课程总览（文件名「00 课程总览.md」）
-// 通用检查：标注三件套、无待补、frontmatter 含 title/type/spec_version、
+// 通用检查：标注三件套（网络补全 callout 含原文缺口/补什么/来源、来源记录含用于补全）、无待补、frontmatter 含 title/type/spec_version、
 //           脚注引用/定义配对、Markdown 表格分隔行与列数一致、wikilink 本文件标题目标有效；
 //           指定 --vault 时同时校验跨文件 wikilink、标题与附件文件存在。
+//           基础笔记/总览另检查本节地图与课程信息中的写作梯度。
 // 退出码：全部通过 0；任一文件失败 1；用法错误 2。
 
 import { readFileSync, readdirSync, statSync, existsSync, writeFileSync } from 'node:fs';
@@ -153,6 +154,21 @@ function footnotesOk(text) {
   if (r.size !== d.size || [...r].some(x => !d.has(x)) || [...d].some(x => !r.has(x))) return false;
   if (text.includes('🌐 网络补全') && !refs.some(x => x.startsWith('w'))) return false;
   return true;
+}
+
+function networkCalloutsOk(text) {
+  if (!text.includes('🌐 网络补全')) return true;
+  const re = /^\s*> \[!info\][^\n]*🌐 网络补全[^\n]*\r?\n((?:^\s*>.*\r?\n?)*)/gm;
+  const blocks = [...text.matchAll(re)].map(m => m[0]);
+  if (blocks.length === 0) return false;
+  return blocks.every(block => /原文缺口\s*[:：]\s*\S/.test(block)
+    && /补什么\s*[:：]\s*\S/.test(block)
+    && /来源\s*[:：]\s*\S/.test(block));
+}
+
+function networkSourceRecordOk(text) {
+  if (!text.includes('🌐 网络补全')) return true;
+  return /用于补全/.test(sectionMatching(text, '来源与补全记录'));
 }
 
 function selfTestSection(text) {
@@ -482,6 +498,7 @@ const abstractBlock = t => {
 
 const baseChecks = [
   ['本节地图 callout', t => /\[!abstract\]\s*本节地图/.test(t)],
+  ['本节地图含写作梯度（简明/标准/深入或自定义）', t => /写作梯度\s*[:：]\s*\S+/.test(abstractBlock(t))],
   ['本节地图含先备或链接', t => {
     const block = abstractBlock(t);
     return !!block && /先备|\[\[/.test(block);
@@ -617,6 +634,10 @@ const overviewChecks = [
     const sec = sectionMatching(t, '课程信息');
     return /读者水平\s*[:：]\s*\S+/.test(sec);
   }],
+  ['课程信息含写作梯度', t => {
+    const sec = sectionMatching(t, '课程信息');
+    return /写作梯度\s*[:：]\s*\S+/.test(sec);
+  }],
   ['章节树含章节链接', t => {
     const sec = sectionMatching(t, '章节树');
     return /\[\[[^\]]+\]\]/.test(sec);
@@ -639,6 +660,8 @@ const overviewChecks = [
 const commonChecks = [
   ['标注三件套：来源与补全记录', t =>
     !t.includes('🌐 网络补全') || /##\s*来源与补全记录/.test(t)],
+  ['标注三件套：网络补全 callout 含原文缺口/补什么/来源', t => networkCalloutsOk(t)],
+  ['标注三件套：来源与补全记录含「用于补全」说明', t => networkSourceRecordOk(t)],
   ['标注三件套：[^wN] 脚注定义', t =>
     !t.includes('🌐 网络补全') || /^\[\^w\d+\]:/m.test(t)],
   ['无残留 <!-- 待补', t => !t.includes('<!-- 待补')],

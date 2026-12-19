@@ -72,6 +72,18 @@
     {
       "file": "lab-too-few-selftest.md",
       "expect": "实验室自测题量 3–4 道"
+    },
+    {
+      "file": "base-missing-gradient.md",
+      "expect": "本节地图含写作梯度"
+    },
+    {
+      "file": "base-network-missing-gap.md",
+      "expect": "网络补全 callout 含原文缺口/补什么/来源"
+    },
+    {
+      "file": "overview-missing-gradient.md",
+      "expect": "课程信息含写作梯度"
     }
   ]
 }

@@ -84,6 +84,9 @@ function checkPatch() {
     ["人物设定", "- id: persona"],
     ["自学设计原则（persona §3）", "## 3 笔记设计原则"],
     ["联网补全标注（persona §2）", "## 2 联网补全与标注"],
+    ["写作梯度确认（persona §0）", "写作梯度"],
+    ["原文缺口标注（persona §2）", "原文缺口"],
+    ["编辑压缩步骤（persona §5）", "编辑压缩"],
   ]
   for (const [label, needle] of anchors) {
     if (yml.includes(needle)) record("ok", "patch", `${label}：${needle}`)

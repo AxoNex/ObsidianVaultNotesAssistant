@@ -2,7 +2,7 @@
 // migrate-notes.mjs — 为现有 Vault 笔记补齐 frontmatter 的 spec_version 规范标记（零依赖）。
 //
 // 用法：
-//   node scripts/migrate-notes.mjs <Vault 或笔记目录> [--write] [--spec=1.5] [--report=<json 文件>]
+//   node scripts/migrate-notes.mjs <Vault 或笔记目录> [--write] [--spec=1.6] [--report=<json 文件>]
 //
 // 默认只预览，不改文件；加 --write 才写入。处理五类笔记（基础笔记/记背清单/题目集/实验实操/课程总览），
 // 跳过 99 附件/。已有 spec_version 的文件不动。
@@ -18,12 +18,12 @@ const argv = process.argv.slice(2);
 const WRITE = argv.includes("--write");
 const specArg = argv.find(a => a.startsWith("--spec="));
 const reportArg = argv.find(a => a.startsWith("--report="));
-const SPEC = specArg ? specArg.slice("--spec=".length) : "1.5";
+const SPEC = specArg ? specArg.slice("--spec=".length) : "1.6";
 const args = argv.filter(a => a !== "--write"
   && !a.startsWith("--spec=") && !a.startsWith("--report="));
 
 if (args.length === 0 || !SPEC) {
-  console.error("用法：node scripts/migrate-notes.mjs <Vault 或笔记目录> [...] [--write] [--spec=1.5] [--report=<json文件>]");
+  console.error("用法：node scripts/migrate-notes.mjs <Vault 或笔记目录> [...] [--write] [--spec=1.6] [--report=<json文件>]");
   process.exit(2);
 }
 

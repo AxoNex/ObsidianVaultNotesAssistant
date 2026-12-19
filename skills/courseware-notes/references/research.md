@@ -7,6 +7,7 @@
 1. **先查已有材料**：先读课件、缓存 `.notes-cache/`、目标笔记和 `sources.md`，避免重复检索；需要补全时再联网。
 2. **来源优先级**：官方教材/课程/出版社/标准/论文原文 > 大学或权威机构二手解释 > 可信百科与教辅摘要；至少两个独立来源相互印证才写进正文，单一/矛盾/查不到按 `design.md` §4 四档标注。记录 URL、访问日期与补全点。
 3. **查询多样化**：中英文关键词、同义词、术语外文名、作者/书名/定理名分别搜；优先抓到原始页面（`web_fetch`），不要只看搜索摘要就引用。引用前核对页面是否真含所述内容。
+4. **含混与证明缺口核验**：材料定义/定理含混、证明不全或跳步时，先定位缺口（缺条件、缺引理、逻辑跳跃、术语歧义），再用多个独立来源互证；可用「横向阅读/互证」（离开原页面看权威来源如何表述）和证明补缺（proof gap-filling）思路补出中间桥，不把单个搜索结果或整段证明直接贴进笔记。优先官方教材、课程讲义、论文与权威百科；涉及定理条件要核对完整表述。来源有冲突或无法确认时按 `design.md` §4 标存疑/缺失并询问用户。
 
 ## 2 失败处理、重试、镜像与平替来源
 
@@ -30,7 +31,7 @@
 - **工具检索（tool retrieval）**：工具多时按任务只暴露相关工具/分组，或通过工具目录/描述按需发现；本 bundle 已通过「核心 SKILL + 按需 references」做技能层面的渐进披露，工具定义层的裁剪需要宿主支持。
 - **Code Mode**：把多个工具调用写成受沙箱约束的代码（如调用 SDK/API/文件操作），由代码组合调用，模型只读取最终所需结果，减少中间 tool result 反复进入上下文；适合多工具、参数复杂、相互串联的工作流，需宿主提供执行沙箱与权限控制。工具少、调用简单时直接调用更清晰，不要强行写代码。此项目没有新增运行时依赖；是否/如何启用取决于宿主能力。
 - **工具 schema 压缩**：保持工具用途与参数约束清晰，把参数规则写在对应参数上，删除重复/实现细节/重复说明，先测量 token 与错误率再改；不要为了省 token 删掉安全边界或必要约束（参照 DSH 的 tool-design 原则）。
-- 任何改动都要用 `eval-prompt.mjs` 记录成本并以真实模型 A/B + 人工抽检验证效果，不能仅凭字数减少判断更好（见 `prompt-eval.md`）。
+- 任何提示词/框架改动都要用 `eval-prompt.mjs` 记录成本差异，必要时做真实模型 A/B（仅用于提示词回归评估，不默认用于笔记生成；见 `prompt-eval.md`）；不能仅凭字数减少判断更好，也不默认追加抽样人工评审。
 
 ## 5 参考来源
 
@@ -38,4 +39,7 @@
 - FastMCP 文档 [Code Mode](https://gofastmcp.com/docs/servers/transforms/code-mode)（工具到代码转换的实践示例）。
 - Anthropic Engineering, [Writing effective tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents)（工具描述/参数设计/评估的通用经验；结合本机工具实现取舍）。
 - DSH 的 `dsh-doc` 技能与 `references/tool-design.md`：工具定义应「描述行为而非实现」、参数规则写在参数上、事实只说一次、改动先测量。
+- Stanford History Education Group / Wineburg & McGrew, *Lateral Reading and the Nature of Expertise*（2019）：横向阅读与多来源互证用于评估在线来源，而不是只信任单一页面：https://journals.sagepub.com/doi/10.1177/016146811912101102
+- FLM, *Mind the Gaps: Gap-filling in proof*（proof-document 的缺口填补与补全桥）：https://flm-journal.org/Articles/5F2D3A0C1858A4C0177E25ADF27B39.pdf
+- Refutation text 元分析（2024，纠正常见误区需先激活误解再给正确解释）：https://www.tandfonline.com/doi/full/10.1080/00461520.2024.2365628
 - 关联：`design.md` §4（联网补全标注）、`safety.md`（不可信来源）、`prompt-eval.md`（成本与 A/B）。
